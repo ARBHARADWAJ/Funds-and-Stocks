@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
@@ -5,9 +6,16 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
   static Database? _database;
 
+  // In-memory fallback for web environment
+  final List<Map<String, dynamic>> _webAlerts = [];
+  final List<Map<String, dynamic>> _webMessages = [];
+  int _webAlertIdCounter = 1;
+  int _webMessageIdCounter = 1;
+
   DatabaseHelper._init();
 
-  Future<Database> get database async {
+  Future<Database?> get database async {
+    if (kIsWeb) return null;
     if (_database != null) return _database!;
     _database = await _initDB('finapp.db');
     return _database!;
@@ -20,7 +28,6 @@ class DatabaseHelper {
   }
 
   Future _createDB(Database db, int version) async {
-    // Table for storing alerts / alarms
     await db.execute('''
       CREATE TABLE alerts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,7 +40,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Table for storing alert notification log / message history
     await db.execute('''
       CREATE TABLE messages (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,30 +52,62 @@ class DatabaseHelper {
 
   // --- Alerts Operations ---
   Future<int> insertAlert(Map<String, dynamic> row) async {
-    final db = await instance.database;
-    return await db.insert('alerts', row);
+    if (kIsWeb) {
+      final newRow = Map<String, dynamic>.from(row);
+      newRow['id'] = _webAlertIdCounter++;
+      _webAlerts.add(newRow);
+      return newRow['id'] as int;
+    }
+    final db = await database;
+    return await db!.insert('alerts', row);
   }
 
   Future<List<Map<String, dynamic>>> queryAllAlerts() async {
-    final db = await instance.database;
-    return await db.query('alerts');
+    if (kIsWeb) {
+      return List<Map<String, dynamic>>.from(_webAlerts);
+    }
+    final db = await database;
+    return await db!.query('alerts');
   }
 
   Future<int> updateAlert(Map<String, dynamic> row) async {
-    final db = await instance.database;
+    if (kIsWeb) {
+      int id = row['id'];
+      int idx = _webAlerts.indexWhere((element) => element['id'] == id);
+      if (idx != -1) {
+        _webAlerts[idx] = Map<String, dynamic>.from(row);
+        return 1;
+      }
+      return 0;
+    }
+    final db = await database;
     int id = row['id'];
-    return await db.update('alerts', row, where: 'id = ?', whereArgs: [id]);
+    return await db!.update('alerts', row, where: 'id = ?', whereArgs: [id]);
   }
 
   Future<int> deleteAlert(int id) async {
-    final db = await instance.database;
-    return await db.delete('alerts', where: 'id = ?', whereArgs: [id]);
+    if (kIsWeb) {
+      _webAlerts.removeWhere((element) => element['id'] == id);
+      return 1;
+    }
+    final db = await database;
+    return await db!.delete('alerts', where: 'id = ?', whereArgs: [id]);
   }
 
   // --- Messages Operations ---
   Future<int> insertMessage(String name, String message) async {
-    final db = await instance.database;
-    return await db.insert('messages', {
+    if (kIsWeb) {
+      final item = {
+        'id': _webMessageIdCounter++,
+        'name': name,
+        'message': message,
+        'timestamp': DateTime.now().toIso8601String(),
+      };
+      _webMessages.insert(0, item);
+      return item['id'] as int;
+    }
+    final db = await database;
+    return await db!.insert('messages', {
       'name': name,
       'message': message,
       'timestamp': DateTime.now().toIso8601String(),
@@ -77,17 +115,29 @@ class DatabaseHelper {
   }
 
   Future<List<Map<String, dynamic>>> queryAllMessages() async {
-    final db = await instance.database;
-    return await db.query('messages', orderBy: 'timestamp DESC');
+    if (kIsWeb) {
+      return List<Map<String, dynamic>>.from(_webMessages);
+    }
+    final db = await database;
+    return await db!.query('messages', orderBy: 'timestamp DESC');
   }
 
   Future<int> deleteMessage(int id) async {
-    final db = await instance.database;
-    return await db.delete('messages', where: 'id = ?', whereArgs: [id]);
+    if (kIsWeb) {
+      _webMessages.removeWhere((element) => element['id'] == id);
+      return 1;
+    }
+    final db = await database;
+    return await db!.delete('messages', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<int> clearAllMessages() async {
-    final db = await instance.database;
-    return await db.delete('messages');
+    if (kIsWeb) {
+      int count = _webMessages.length;
+      _webMessages.clear();
+      return count;
+    }
+    final db = await database;
+    return await db!.delete('messages');
   }
 }

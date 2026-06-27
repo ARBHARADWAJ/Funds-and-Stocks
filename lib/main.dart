@@ -27,7 +27,7 @@ class FinApp extends StatelessWidget {
           secondary: const Color(0xFF00B0FF),
         ),
         scaffoldBackgroundColor: const Color(0xFF0B0E14),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: const Color(0xFF1A222D),
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

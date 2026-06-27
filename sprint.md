@@ -14,4 +14,7 @@
 - Implemented background fetch to update prices and MF data daily without user opening the app.
 - Added customizable alert threshold UI for price or fund‑performance triggers.
 - Built Material 3 UI screens for stock/MF alert creation, active triggers, and notification history log.
+- Resolved web database compatibility with in-memory fallbacks and fixed Flutter 3.44 theme types.
+- Exported production application build into Output_app directory and synced git repository.
+
 
