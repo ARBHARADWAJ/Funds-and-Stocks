@@ -16,5 +16,7 @@
 - Built Material 3 UI screens for stock/MF alert creation, active triggers, and notification history log.
 - Resolved web database compatibility with in-memory fallbacks and fixed Flutter 3.44 theme types.
 - Exported production application build into Output_app directory and synced git repository.
+- Designed and implemented dynamic futuristic Material 3 Landing Page with live price simulator, marquee ticker strip, and Light/Dark theme toggle.
+
 
 

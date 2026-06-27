@@ -7,15 +7,46 @@ void main() {
   runApp(const FinApp());
 }
 
-class FinApp extends StatelessWidget {
+class FinApp extends StatefulWidget {
   const FinApp({super.key});
+
+  @override
+  State<FinApp> createState() => _FinAppState();
+}
+
+class _FinAppState extends State<FinApp> {
+  ThemeMode _themeMode = ThemeMode.dark;
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'FinAlert - Stock & MF Monitor',
+      title: 'FinAlert - Premium Stock & MF Platform',
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.dark,
+      themeMode: _themeMode,
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF00C853),
+          brightness: Brightness.light,
+          primary: const Color(0xFF00A844),
+          secondary: const Color(0xFF0091EA),
+          surface: const Color(0xFFF8FAFC),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 4,
+          shadowColor: Colors.black.withOpacity(0.08),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        ),
+      ),
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
@@ -29,22 +60,480 @@ class FinApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFF0B0E14),
         cardTheme: CardThemeData(
           color: const Color(0xFF1A222D),
-          elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF12181F),
-          centerTitle: false,
-          elevation: 0,
+          elevation: 6,
+          shadowColor: Colors.black.withOpacity(0.4),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
-      home: const MainHomeScreen(),
+      home: RootNavigationContainer(onToggleTheme: _toggleTheme, themeMode: _themeMode),
+    );
+  }
+}
+
+class RootNavigationContainer extends StatefulWidget {
+  final VoidCallback onToggleTheme;
+  final ThemeMode themeMode;
+  const RootNavigationContainer({super.key, required this.onToggleTheme, required this.themeMode});
+
+  @override
+  State<RootNavigationContainer> createState() => _RootNavigationContainerState();
+}
+
+class _RootNavigationContainerState extends State<RootNavigationContainer> {
+  int _currentView = 0; // 0: Landing Page, 1: Application Dashboard
+
+  void _navigateToDashboard() {
+    setState(() => _currentView = 1);
+  }
+
+  void _navigateToLanding() {
+    setState(() => _currentView = 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _currentView == 0
+        ? LandingScreen(
+            onLaunchApp: _navigateToDashboard,
+            onToggleTheme: widget.onToggleTheme,
+            themeMode: widget.themeMode,
+          )
+        : MainHomeScreen(
+            onBackToLanding: _navigateToLanding,
+            onToggleTheme: widget.onToggleTheme,
+            themeMode: widget.themeMode,
+          );
+  }
+}
+
+class LandingScreen extends StatefulWidget {
+  final VoidCallback onLaunchApp;
+  final VoidCallback onToggleTheme;
+  final ThemeMode themeMode;
+
+  const LandingScreen({
+    super.key,
+    required this.onLaunchApp,
+    required this.onToggleTheme,
+    required this.themeMode,
+  });
+
+  @override
+  State<LandingScreen> createState() => _LandingScreenState();
+}
+
+class _LandingScreenState extends State<LandingScreen> with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _fadeAnim;
+  double _simulatedPrice = 2450.0;
+  double _targetThreshold = 2500.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic);
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = widget.themeMode == ThemeMode.dark;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            floating: true,
+            pinned: true,
+            expandedHeight: 70,
+            backgroundColor: isDark ? const Color(0xFF12181F).withOpacity(0.9) : Colors.white.withOpacity(0.9),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [primaryColor, const Color(0xFF00B0FF)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.bolt_rounded, color: Colors.black, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'FinAlert',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 24,
+                    letterSpacing: 0.5,
+                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+                onPressed: widget.onToggleTheme,
+                tooltip: 'Toggle Light/Dark Theme',
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: ElevatedButton.icon(
+                  onPressed: widget.onLaunchApp,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  ),
+                  icon: const Icon(Icons.rocket_launch_rounded, size: 18),
+                  label: const Text('Open App', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+          SliverToBoxAdapter(
+            child: FadeTransition(
+              opacity: _fadeAnim,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+                child: Column(
+                  children: [
+                    // Pill Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: primaryColor.withOpacity(0.15),
+                        border: Border.all(color: primaryColor.withOpacity(0.4)),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.auto_awesome, size: 16, color: primaryColor),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Next-Gen Financial Tracking & Alarms',
+                            style: TextStyle(
+                              color: primaryColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Main Futuristic Heading
+                    Text(
+                      'Predict Curves.\nTrack Funds. Master Alarms.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: MediaQuery.of(context).size.width > 600 ? 48 : 32,
+                        fontWeight: FontWeight.w900,
+                        height: 1.15,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 650),
+                      child: Text(
+                        'Automated daily market triggers, mutual fund NAV scanner, and intelligent price threshold notifications engineered into a clean Material 3 experience.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    // Action Buttons
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 16,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        ElevatedButton(
+                          onPressed: widget.onLaunchApp,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 20),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            elevation: 8,
+                            shadowColor: primaryColor.withOpacity(0.5),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('Launch App Dashboard', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              SizedBox(width: 8),
+                              Icon(Icons.arrow_forward_rounded, size: 20),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {},
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+                            side: BorderSide(color: primaryColor.withOpacity(0.5), width: 2),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          ),
+                          child: Text(
+                            'View Documentation',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 60),
+
+                    // Ticker Strip Showcase
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildTickerChip('RELIANCE.NS', '₹2,942.50', '+1.8%', true, isDark),
+                          _buildTickerChip('TCS.NS', '₹3,810.20', '-0.4%', false, isDark),
+                          _buildTickerChip('NIFTY 50', '23,501.10', '+0.95%', true, isDark),
+                          _buildTickerChip('HDFCBANK.NS', '₹1,672.00', '+1.2%', true, isDark),
+                          _buildTickerChip('INFY.NS', '₹1,540.80', '-1.1%', false, isDark),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 60),
+                    const Text(
+                      'Built for Ultimate Control',
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Explore core capabilities designed for daily traders and mutual fund investors.',
+                      style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Features Grid
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final crossCount = constraints.maxWidth > 800 ? 3 : (constraints.maxWidth > 550 ? 2 : 1);
+                        return GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: crossCount,
+                          crossAxisSpacing: 20,
+                          mainAxisSpacing: 20,
+                          childAspectRatio: 1.2,
+                          children: [
+                            _buildFeatureCard(
+                              icon: Icons.pie_chart_outline_rounded,
+                              iconColor: Colors.purpleAccent,
+                              title: 'Mutual Fund Scanner',
+                              description: 'Automated twice-daily NAV scanning for tracked scheme codes with instant alert logging.',
+                              isDark: isDark,
+                            ),
+                            _buildFeatureCard(
+                              icon: Icons.trending_up_rounded,
+                              iconColor: const Color(0xFF00E676),
+                              title: 'Stock Curve Analysis',
+                              description: 'Real-time price monitoring integrated with mathematical trading formulas and curve models.',
+                              isDark: isDark,
+                            ),
+                            _buildFeatureCard(
+                              icon: Icons.alarm_on_rounded,
+                              iconColor: const Color(0xFF00B0FF),
+                              title: 'Custom Price Alarms',
+                              description: 'Set custom upper and lower bound thresholds to get notified the second targets are hit.',
+                              isDark: isDark,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 60),
+
+                    // Interactive Live Simulator Section
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.tune_rounded, color: primaryColor),
+                                const SizedBox(width: 10),
+                                const Text(
+                                  'Interactive Trigger Simulator',
+                                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Test how target thresholds dynamically trigger alarm notifications.',
+                              style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                            ),
+                            const SizedBox(height: 32),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                Column(
+                                  children: [
+                                    Text('Current Market Price', style: TextStyle(color: Colors.grey.shade500, fontSize: 13)),
+                                    const SizedBox(height: 4),
+                                    Text('₹${_simulatedPrice.toStringAsFixed(1)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                                Icon(
+                                  _simulatedPrice >= _targetThreshold ? Icons.check_circle_rounded : Icons.pending_rounded,
+                                  size: 36,
+                                  color: _simulatedPrice >= _targetThreshold ? const Color(0xFF00E676) : Colors.amber,
+                                ),
+                                Column(
+                                  children: [
+                                    Text('Your Target Alarm', style: TextStyle(color: Colors.grey.shade500, fontSize: 13)),
+                                    const SizedBox(height: 4),
+                                    Text('₹${_targetThreshold.toStringAsFixed(1)}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryColor)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 24),
+                            Slider(
+                              value: _simulatedPrice,
+                              min: 2000.0,
+                              max: 3000.0,
+                              activeColor: primaryColor,
+                              onChanged: (val) => setState(() => _simulatedPrice = val),
+                            ),
+                            const SizedBox(height: 12),
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: _simulatedPrice >= _targetThreshold ? const Color(0x3300E676) : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: _simulatedPrice >= _targetThreshold ? const Color(0xFF00E676) : Colors.grey.shade700,
+                                ),
+                              ),
+                              child: Text(
+                                _simulatedPrice >= _targetThreshold
+                                    ? '🔔 ALARM TRIGGERED: Price crossed ₹${_targetThreshold.toStringAsFixed(0)} target!'
+                                    : '⏳ Monitoring market ticks... Slide price to test alarm trigger.',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: _simulatedPrice >= _targetThreshold ? const Color(0xFF00E676) : Colors.grey.shade400,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 60),
+                    Text('FinAlert Platform • Cross-Platform Mobile & Desktop', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTickerChip(String symbol, String price, String change, bool isPos, bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1A222D) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+      ),
+      child: Row(
+        children: [
+          Text(symbol, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          const SizedBox(width: 12),
+          Text(price, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: (isPos ? Colors.green : Colors.red).withOpacity(0.15),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              change,
+              style: TextStyle(color: isPos ? Colors.greenAccent : Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeatureCard({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String description,
+    required bool isDark,
+  }) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: iconColor, size: 28),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(
+              description,
+              style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 14, height: 1.4),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class MainHomeScreen extends StatefulWidget {
-  const MainHomeScreen({super.key});
+  final VoidCallback onBackToLanding;
+  final VoidCallback onToggleTheme;
+  final ThemeMode themeMode;
+  const MainHomeScreen({
+    super.key,
+    required this.onBackToLanding,
+    required this.onToggleTheme,
+    required this.themeMode,
+  });
 
   @override
   State<MainHomeScreen> createState() => _MainHomeScreenState();
@@ -54,13 +543,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   int _selectedIndex = 0;
   final MarketRepository _repository = MarketRepository();
   bool _isScanning = false;
-
-  final List<Widget> _pages = [];
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   Future<void> _runMarketScan() async {
     setState(() => _isScanning = true);
@@ -82,27 +564,38 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       AlertsListScreen(repository: _repository),
       NotificationsLogScreen(repository: _repository),
     ];
+    final isDark = widget.themeMode == ThemeMode.dark;
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.home_rounded),
+          onPressed: widget.onBackToLanding,
+          tooltip: 'Back to Landing Page',
+        ),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withAlpha(30),
-                borderRadius: BorderRadius.circular(12),
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(Icons.show_chart_rounded, color: Theme.of(context).colorScheme.primary),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             const Text(
-              'FinAlert',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22, letterSpacing: 0.5),
+              'FinAlert Dashboard',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
             ),
           ],
         ),
         actions: [
+          IconButton(
+            icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            onPressed: widget.onToggleTheme,
+            tooltip: 'Toggle Theme',
+          ),
           IconButton(
             onPressed: _isScanning ? null : _runMarketScan,
             tooltip: 'Scan Market Triggers',
@@ -121,17 +614,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
-        backgroundColor: const Color(0xFF12181F),
-        indicatorColor: Theme.of(context).colorScheme.primary.withAlpha(40),
+        indicatorColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.notifications_active_outlined),
-            selectedIcon: Icon(Icons.notifications_active, color: Color(0xFF00E676)),
+            selectedIcon: Icon(Icons.notifications_active),
             label: 'Alerts',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history, color: Color(0xFF00E676)),
+            selectedIcon: Icon(Icons.history),
             label: 'Trigger Log',
           ),
         ],
@@ -173,7 +665,6 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A222D),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -228,7 +719,7 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: (isMf ? Colors.purple : Colors.blue).withAlpha(30),
+                                color: (isMf ? Colors.purple : Colors.blue).withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
@@ -278,7 +769,6 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                             ),
                             Switch(
                               value: isActive,
-                              activeColor: const Color(0xFF00E676),
                               onChanged: (val) async {
                                 await widget.repository.toggleAlertActive(alert);
                                 _loadAlerts();
@@ -299,8 +789,6 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                 ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddAlertDialog,
-        backgroundColor: const Color(0xFF00E676),
-        foregroundColor: Colors.black,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Alert', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
@@ -410,7 +898,6 @@ class _AddAlertBottomSheetState extends State<AddAlertBottomSheet> {
                   height: 150,
                   margin: const EdgeInsets.only(top: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF12181F),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: ListView.builder(
@@ -479,8 +966,6 @@ class _AddAlertBottomSheetState extends State<AddAlertBottomSheet> {
                 height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00E676),
-                    foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () async {
@@ -585,8 +1070,7 @@ class _NotificationsLogScreenState extends State<NotificationsLogScreen> {
                             margin: const EdgeInsets.only(bottom: 10),
                             child: ListTile(
                               leading: const CircleAvatar(
-                                backgroundColor: Color(0x3300E676),
-                                child: Icon(Icons.notifications_active, color: Color(0xFF00E676)),
+                                child: Icon(Icons.notifications_active),
                               ),
                               title: Text(msg['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
                               subtitle: Column(
